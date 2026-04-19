@@ -6,7 +6,7 @@
 
 **BelVG CSP Manager** is a professional security tool that allows store owners to monitor, build, and enforce a **Content Security Policy (CSP)**. It protects your store against Cross-Site Scripting (XSS), clickjacking, and data injection attacks while helping your store meet security best practices for safe transactions.
 
-> 📌 **Looking for PrestaShop 8?** Use the [`v8.x` branch](https://github.com/belvg/belvg_csp_header/tree/v8.x).
+> 📌 **Looking for PrestaShop 8?** Use the [`v8.x` branch](https://github.com/belvg-public/belvg_csp_header/tree/v8.x).
 
 ---
 
@@ -328,7 +328,7 @@ $policy = $engine->getPolicy();
 - **Company:** [BelVG](https://belvg.com)
 
 ### Contributing
-Issues and pull requests are welcome on [GitHub](https://github.com/belvg/belvg_csp_header).
+Issues and pull requests are welcome on [GitHub](https://github.com/belvg-public/belvg_csp_header).
 
 ---
 
@@ -336,8 +336,8 @@ Issues and pull requests are welcome on [GitHub](https://github.com/belvg/belvg_
 
 | Issue Type | Contact Method |
 |------------|----------------|
-| **Bug reports** | [GitHub Issues](https://github.com/belvg/belvg_csp_header/issues) |
-| **Feature requests** | [GitHub Issues](https://github.com/belvg/belvg_csp_header/issues) |
+| **Bug reports** | [GitHub Issues](https://github.com/belvg-public/belvg_csp_header/issues) |
+| **Feature requests** | [GitHub Issues](https://github.com/belvg-public/belvg_csp_header/issues) |
 | **Direct support** | pavel@belvg.com |
 | **Commercial inquiries** | https://belvg.com/contact |
 
@@ -372,6 +372,6 @@ The following features are planned:
 | **Predefined presets** | One-click whitelists for popular payment gateways (Stripe, PayPal, Braintree), shipping carriers, and marketing tools (GTM, Meta Pixel, Google Analytics) |
 | **Extensibility hooks** | `actionCspPolicyAlter` hook to allow other modules to modify the CSP policy programmatically |
 
-> 💡 **Have a suggestion?** Open an issue on [GitHub](https://github.com/belvg/belvg_csp_header/issues) or contact us.
+> 💡 **Have a suggestion?** Open an issue on [GitHub](https://github.com/belvg-public/belvg_csp_header/issues) or contact us.
 
 **Built with ❤️ by BelVG**  
