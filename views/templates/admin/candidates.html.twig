@@ -1,0 +1,15 @@
+{% extends '@PrestaShop/Admin/layout.html.twig' %}
+
+{% block content %}
+    <div class="row">
+        <div class="col-sm-12">
+            <h2>BelVG CSP Security - Rule Candidates</h2>
+            {{ include('@PrestaShop/Admin/Common/Grid/grid_panel.html.twig', {'grid': grid}) }}
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {% include '@Modules/belvg_csp_header/views/templates/admin/_partials/csrf_form_script.html.twig' %}
+{% endblock %}

@@ -1,0 +1,52 @@
+<script>
+    $(document).ready(function () {
+        // Row Actions (Delete, Approve, Reject, Revoke)
+        $(document).on('click', 'a[data-method="POST"]', function (e) {
+            e.preventDefault();
+            const $btn = $(this);
+            const url = $btn.data('url') || $(this).data('url');
+            const confirmMessage = $btn.data('confirm-message');
+
+            if (confirmMessage && !confirm(confirmMessage)) return;
+            if (!url || url === '#') return;
+
+            submitPostForm(url, $btn);
+        });
+
+        // "Clear All Logs" Grid Action
+        $(document).on('click', 'a[href*="belvg-csp/violations/clear"]', function (e) {
+            e.preventDefault();
+            if (!confirm('Are you sure you want to clear all violation logs? This cannot be undone.')) {
+                return;
+            }
+
+            const url = $(this).attr('href');
+            submitPostForm(url, $(this));
+        });
+
+        // Submit the form with the CSRF token
+        function submitPostForm(url, $btn = null) {
+            if ($btn) {
+                $btn.addClass('disabled').css('pointer-events', 'none');
+
+                let $icon = $btn.find('i.material-icons');
+                if ($icon.length) {
+                    $icon.text('autorenew').addClass('icon-spin');
+                }
+            }
+
+            if (typeof $.growl !== 'undefined') {
+                $.growl.notice({ title: '', message: 'Processing request, please wait...' });
+            }
+
+            const $form = $('<form>', { 'method': 'POST', 'action': url });
+            $form.append($('<input>', {
+                'type': 'hidden',
+                'name': '_token',
+                'value': '{{ csrf_token("belvg_csp_action") }}'
+            }));
+            $('body').append($form);
+            $form.submit();
+        }
+    });
+</script>

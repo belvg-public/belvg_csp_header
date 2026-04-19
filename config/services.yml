@@ -1,0 +1,134 @@
+services:
+  _defaults:
+    public: true
+    autowire: true
+    autoconfigure: true
+    bind:
+      $cspViolationGridFactory: '@belvg_csp_header.grid.factory.csp_violation'
+      $cspRuleGridFactory: '@belvg_csp_header.grid.factory.csp_rule'
+      $cspCandidateGridFactory: '@belvg_csp_header.grid.factory.csp_candidate'
+
+  Belvg\CspHeader\Service\CspPolicyEngine: '@belvg_csp_header.service.csp_policy_engine'
+
+  Belvg\CspHeader\Service\CspApprovalHandler: '@belvg_csp_header.service.csp_approval_handler'
+
+  Belvg\CspHeader\Controller\Admin\CspViolationController:
+    autowire: true
+    autoconfigure: true
+    public: true
+
+  belvg_csp_header.service.context_resolver:
+    class: Belvg\CspHeader\Service\ContextResolver
+
+  belvg_csp_header.repository.csp_rule:
+    class: Belvg\CspHeader\Repository\CspRuleRepository
+
+  belvg_csp_header.service.csp_policy_engine:
+    class: Belvg\CspHeader\Service\CspPolicyEngine
+    arguments:
+      $contextResolver: '@belvg_csp_header.service.context_resolver'
+      $ruleRepository: '@belvg_csp_header.repository.csp_rule'
+      $configuration: '@prestashop.adapter.legacy.configuration'
+
+
+  belvg_csp_header.service.csp_header_builder:
+    class: Belvg\CspHeader\Service\CspHeaderBuilder
+    arguments:
+      $engine: '@belvg_csp_header.service.csp_policy_engine'
+
+  # --- VIOLATIONS GRID STACK ---
+  belvg_csp_header.grid.definition.factory.csp_violation:
+    class: Belvg\CspHeader\Grid\Definition\Factory\CspViolationGridDefinitionFactory
+    parent: 'prestashop.core.grid.definition.factory.abstract_grid_definition'
+
+  belvg_csp_header.grid.query_builder.csp_violation:
+    class: Belvg\CspHeader\Grid\Query\CspViolationQueryBuilder
+    parent: 'prestashop.core.grid.abstract_query_builder'
+
+  belvg_csp_header.grid.data.factory.csp_violation:
+    class: PrestaShop\PrestaShop\Core\Grid\Data\Factory\DoctrineGridDataFactory
+    arguments:
+      - '@belvg_csp_header.grid.query_builder.csp_violation'
+      - '@prestashop.core.hook.dispatcher'
+      - '@prestashop.core.grid.query.doctrine_query_parser'
+      - 'csp_violation'
+
+  belvg_csp_header.grid.factory.csp_violation:
+    class: PrestaShop\PrestaShop\Core\Grid\GridFactory
+    arguments:
+      - '@belvg_csp_header.grid.definition.factory.csp_violation'
+      - '@belvg_csp_header.grid.data.factory.csp_violation'
+      - '@prestashop.core.grid.filter.form_factory'
+      - '@prestashop.core.hook.dispatcher'
+
+  belvg_csp_header.grid.definition.factory.csp_rule:
+    class: Belvg\CspHeader\Grid\Definition\Factory\CspRuleGridDefinitionFactory
+    parent: 'prestashop.core.grid.definition.factory.abstract_grid_definition'
+
+  belvg_csp_header.grid.query_builder.csp_rule:
+    class: Belvg\CspHeader\Grid\Query\CspRuleQueryBuilder
+    parent: 'prestashop.core.grid.abstract_query_builder'
+
+  belvg_csp_header.grid.data.factory.csp_rule:
+    class: PrestaShop\PrestaShop\Core\Grid\Data\Factory\DoctrineGridDataFactory
+    arguments:
+      - '@belvg_csp_header.grid.query_builder.csp_rule'
+      - '@prestashop.core.hook.dispatcher'
+      - '@prestashop.core.grid.query.doctrine_query_parser'
+      - 'csp_rule'
+
+  belvg_csp_header.grid.factory.csp_rule:
+    class: PrestaShop\PrestaShop\Core\Grid\GridFactory
+    arguments:
+      - '@belvg_csp_header.grid.definition.factory.csp_rule'
+      - '@belvg_csp_header.grid.data.factory.csp_rule'
+      - '@prestashop.core.grid.filter.form_factory'
+      - '@prestashop.core.hook.dispatcher'
+
+  belvg_csp_header.grid.definition.factory.csp_candidate:
+    class: Belvg\CspHeader\Grid\Definition\Factory\CspRuleCandidateGridDefinitionFactory
+    parent: 'prestashop.core.grid.definition.factory.abstract_grid_definition'
+
+  belvg_csp_header.grid.query_builder.csp_candidate:
+    class: Belvg\CspHeader\Grid\Query\CspRuleCandidateQueryBuilder
+    parent: 'prestashop.core.grid.abstract_query_builder'
+
+  belvg_csp_header.grid.data.factory.csp_candidate:
+    class: PrestaShop\PrestaShop\Core\Grid\Data\Factory\DoctrineGridDataFactory
+    arguments:
+      - '@belvg_csp_header.grid.query_builder.csp_candidate'
+      - '@prestashop.core.hook.dispatcher'
+      - '@prestashop.core.grid.query.doctrine_query_parser'
+      - 'csp_candidate'
+
+  belvg_csp_header.grid.factory.csp_candidate:
+    class: PrestaShop\PrestaShop\Core\Grid\GridFactory
+    arguments:
+      - '@belvg_csp_header.grid.definition.factory.csp_candidate'
+      - '@belvg_csp_header.grid.data.factory.csp_candidate'
+      - '@prestashop.core.grid.filter.form_factory'
+      - '@prestashop.core.hook.dispatcher'
+
+  belvg_csp_header.service.csp_approval_handler:
+    class: Belvg\CspHeader\Service\CspApprovalHandler
+    arguments:
+      $engine: '@belvg_csp_header.service.csp_policy_engine'
+
+  # Register the ingestor as a service
+  belvg_csp_header.service.violation_ingestor:
+    class: Belvg\CspHeader\Service\ViolationIngestor
+    arguments:
+      $approvalHandler: '@belvg_csp_header.service.csp_approval_handler'
+
+  belvg_csp_header.grid.filters.csp_violation:
+    class: Belvg\CspHeader\Grid\Filters\CspViolationFilters
+    parent: 'prestashop.core.grid.filter.form_factory'
+    public: true
+    tags:
+      - { name: 'prestashop.grid.filter', grid: 'csp_violation' }
+
+  Belvg\CspHeader\EventSubscriber\AdminHeaderSubscriber:
+    arguments:
+      $builder: '@belvg_csp_header.service.csp_header_builder'
+    tags:
+      - { name: kernel.event_subscriber }

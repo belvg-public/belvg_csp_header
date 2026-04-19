@@ -1,0 +1,24 @@
+{
+  "name": "belvg/belvg_csp_header",
+  "description": "A smart Content Security Policy (CSP) manager for PrestaShop.",
+  "type": "prestashop-module",
+  "license": "AFL-3.0",
+  "authors": [
+    {
+      "name": "Pavel Novitsky",
+      "email": "pavel@belvg.com",
+    },
+    {
+      "name": "BelVG",
+      "homepage": "https://belvg.com"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "Belvg\\CspHeader\\": "src/"
+    }
+  },
+  "config": {
+    "prepend-autoloader": false
+  }
+}
