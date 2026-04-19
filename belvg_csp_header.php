@@ -40,7 +40,7 @@ class Belvg_csp_header extends Module
 
         $this->displayName = $this->trans('BelVG CSP Manager', [], 'Modules.Belvgcspheader.Admin');
         $this->description = $this->trans('Easily monitor, build, and enforce Content Security Policy (CSP) headers to protect your store against XSS attacks', [], 'Modules.Belvgcspheader.Admin');
-        $this->ps_versions_compliancy = ['min' => '9.0.0', 'max' => _PS_VERSION_];
+        $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
 
         $this->tabs = [
             [
@@ -209,7 +209,7 @@ class Belvg_csp_header extends Module
                         'type' => 'switch',
                         'label' => $this->trans('Enforce Mode', [], 'Modules.Belvgcspheader.Admin'),
                         'name' => 'BELVG_CSP_MODE',
-                        'desc' => $this->trans('Disabled: Violations are only logged.<br>Enabled: Browser actively blocks unauthorized resources.', [], 'Modules.Belvgcspheader.Admin'),
+                        'desc' => $this->trans('Disabled: Violations are only logged. Enabled: Browser actively blocks unauthorized resources.', [], 'Modules.Belvgcspheader.Admin'),
                         'is_bool' => true,
                         'values' => [
                             ['id' => 'active_on', 'value' => 1, 'label' => 'Enabled'],
@@ -220,7 +220,7 @@ class Belvg_csp_header extends Module
                         'type' => 'switch',
                         'label' => $this->trans('!!! Experimental: Enable Nonce', [], 'Modules.Belvgcspheader.Admin'),
                         'name' => 'BELVG_CSP_NONCE_ENABLED',
-                        'desc' => $this->trans('Adds a unique cryptographic nonce to script-src.<br>WARNING: This requires manual theme changes or inline scripts will break.', [], 'Modules.Belvgcspheader.Admin'),
+                        'desc' => $this->trans('Adds a unique cryptographic nonce to script-src. WARNING: This requires manual theme changes or inline scripts will break.', [], 'Modules.Belvgcspheader.Admin'),
                         'is_bool' => true,
                         'values' => [
                             ['id' => 'nonce_on', 'value' => 1, 'label' => 'Enabled'],

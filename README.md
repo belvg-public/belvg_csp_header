@@ -1,12 +1,12 @@
-# BelVG CSP Manager for PrestaShop 9
+# BelVG CSP Manager for PrestaShop 8
 
-[![PrestaShop Version](https://img.shields.io/badge/PrestaShop-9.0%2B-blue.svg)](https://www.prestashop.com)
-[![PHP Version](https://img.shields.io/badge/PHP-8.1%2B-purple.svg)](https://php.net)
+[![PrestaShop Version](https://img.shields.io/badge/PrestaShop-8.0%2B-blue.svg)](https://www.prestashop.com)
+[![PHP Version](https://img.shields.io/badge/PHP-7.4%2B-purple.svg)](https://php.net)
 [![License](https://img.shields.io/badge/License-AFL--3.0-green.svg)](https://opensource.org/licenses/AFL-3.0)
 
 **BelVG CSP Manager** is a professional security tool that allows store owners to monitor, build, and enforce a **Content Security Policy (CSP)**. It protects your store against Cross-Site Scripting (XSS), clickjacking, and data injection attacks while helping your store meet security best practices for safe transactions.
 
-> 📌 **Looking for PrestaShop 8?** Use the [`v8.x` branch](https://github.com/belvg/belvg_csp_header/tree/v8.x).
+> 📌 **Looking for PrestaShop 9?** Use the [`main` branch](https://github.com/belvg-public/belvg_csp_header/tree/main).
 
 ---
 
@@ -271,8 +271,8 @@ define('_PS_MODE_DEV_', true);
 
 | Component | Minimum Version | Recommended Version |
 |-----------|----------------|---------------------|
-| **PrestaShop** | 9.0.0 | 9.0.0+ |
-| **PHP** | 8.1 | 8.2 or 8.3 |
+| **PrestaShop** | 8.0.0 | 8.1.x or 8.2.x |
+| **PHP** | 7.4 | 8.0 or 8.1 |
 | **MySQL** | 5.7 | 8.0+ |
 | **Browser** | Any modern browser with CSP support | Chrome, Firefox, Safari, Edge |
 
@@ -283,7 +283,7 @@ define('_PS_MODE_DEV_', true);
 | `main` | 9.0.0+ | Active development |
 | `v8.x` | 8.0.0 - 8.2.x | Maintenance only |
 
-> **Note for PrestaShop 8 users:** Please use the `v8.x` branch of this module. PHP 7.4 is not supported on any branch.
+> **Note for PrestaShop 9 users:** Please use the [`main` branch](https://github.com/belvg-public/belvg_csp_header/tree/main) of this module.
 
 ---
 
@@ -328,7 +328,7 @@ $policy = $engine->getPolicy();
 - **Company:** [BelVG](https://belvg.com)
 
 ### Contributing
-Issues and pull requests are welcome on [GitHub](https://github.com/belvg/belvg_csp_header).
+Issues and pull requests are welcome on [GitHub](https://github.com/belvg-public/belvg_csp_header).
 
 ---
 
@@ -336,8 +336,8 @@ Issues and pull requests are welcome on [GitHub](https://github.com/belvg/belvg_
 
 | Issue Type | Contact Method |
 |------------|----------------|
-| **Bug reports** | [GitHub Issues](https://github.com/belvg/belvg_csp_header/issues) |
-| **Feature requests** | [GitHub Issues](https://github.com/belvg/belvg_csp_header/issues) |
+| **Bug reports** | [GitHub Issues](https://github.com/belvg-public/belvg_csp_header/issues) |
+| **Feature requests** | [GitHub Issues](https://github.com/belvg-public/belvg_csp_header/issues) |
 | **Direct support** | pavel@belvg.com |
 | **Commercial inquiries** | https://belvg.com/contact |
 
@@ -351,7 +351,7 @@ Issues and pull requests are welcome on [GitHub](https://github.com/belvg/belvg_
 ## 📝 Changelog
 
 ### v1.0.0 (Current)
-- Initial release for PrestaShop 9.0+
+- Initial release for PrestaShop 8.0+
 - CSP violation reporting and logging
 - Rule candidate aggregation
 - Admin grids for violations, candidates, and rules
@@ -372,6 +372,6 @@ The following features are planned:
 | **Predefined presets** | One-click whitelists for popular payment gateways (Stripe, PayPal, Braintree), shipping carriers, and marketing tools (GTM, Meta Pixel, Google Analytics) |
 | **Extensibility hooks** | `actionCspPolicyAlter` hook to allow other modules to modify the CSP policy programmatically |
 
-> 💡 **Have a suggestion?** Open an issue on [GitHub](https://github.com/belvg/belvg_csp_header/issues) or contact us.
+> 💡 **Have a suggestion?** Open an issue on [GitHub](https://github.com/belvg-public/belvg_csp_header/issues) or contact us.
 
-**Built with ❤️ by BelVG**  
+**Built with ❤️ by BelVG**

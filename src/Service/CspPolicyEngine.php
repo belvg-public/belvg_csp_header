@@ -36,11 +36,14 @@ class CspPolicyEngine
 
     public function getPolicy(): array
     {
+        // 1. Use ContextResolver
         $reportUri = \Context::getContext()->link->getModuleLink('belvg_csp_header', 'report');
 
+        // 2. Use the injected ConfigurationInterface instead of global Configuration::get()
         $isEnforceEnabled = (bool) $this->configuration->get('BELVG_CSP_MODE');
         $frontMode = $isEnforceEnabled ? 'enforce' : 'report';
 
+        // 3. Use the injected Repository
         $dbRules = $this->getDbRules();
 
         if ($this->contextResolver->isAdmin()) {
@@ -54,7 +57,7 @@ class CspPolicyEngine
                     'img-src' => ["'self'", 'data:', 'https://*.prestashop.com', 'https://*.prestashop-project.org', 'https://*.gravatar.com'],
                     'frame-src' => ['https://*.prestashop.com'],
                     'report-uri' => [$reportUri],
-                    //'report-to' => ['csp-endpoint'],
+                    //'report-to' => ['csp-endpoint'], // modern csp endpoint header but should be nabled in production only
                 ], $dbRules),
             ];
         }

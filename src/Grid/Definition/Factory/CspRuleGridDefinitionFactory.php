@@ -38,7 +38,7 @@ class CspRuleGridDefinitionFactory extends AbstractGridDefinitionFactory
         return 'Whitelisted Rules';
     }
 
-    protected function getColumns(): ColumnCollectionInterface|ColumnCollection
+    protected function getColumns()
     {
         return (new ColumnCollection())
             ->add((new DataColumn('id'))->setName('ID')->setOptions(['field' => 'id']))
@@ -65,7 +65,7 @@ class CspRuleGridDefinitionFactory extends AbstractGridDefinitionFactory
             );
     }
 
-    protected function getGridActions(): GridActionCollection|GridActionCollectionInterface
+    protected function getGridActions()
     {
         return (new GridActionCollection())
             ->add(

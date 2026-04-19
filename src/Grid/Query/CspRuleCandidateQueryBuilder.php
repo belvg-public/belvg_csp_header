@@ -21,7 +21,7 @@ if (!defined('_PS_VERSION_')) {
 
 class CspRuleCandidateQueryBuilder extends AbstractDoctrineQueryBuilder
 {
-    public function getSearchQueryBuilder(SearchCriteriaInterface $searchCriteria): QueryBuilder
+    public function getSearchQueryBuilder(SearchCriteriaInterface $searchCriteria)
     {
         $qb = $this->connection->createQueryBuilder()
             ->select('c.id, c.directive, c.value, c.occurrences, c.risk_score, c.status')
@@ -37,7 +37,7 @@ class CspRuleCandidateQueryBuilder extends AbstractDoctrineQueryBuilder
         return $qb;
     }
 
-    public function getCountQueryBuilder(SearchCriteriaInterface $searchCriteria): QueryBuilder
+    public function getCountQueryBuilder(SearchCriteriaInterface $searchCriteria)
     {
         return $this->connection->createQueryBuilder()
             ->select('COUNT(c.id)')

@@ -14,8 +14,9 @@ namespace Belvg\CspHeader\Controller\Admin;
 use Belvg\CspHeader\Service\CspApprovalHandler;
 use Belvg\CspHeader\Service\CspPolicyEngine;
 use PrestaShop\PrestaShop\Core\Grid\GridFactoryInterface;
+use PrestaShop\PrestaShop\Core\Grid\Presenter\GridPresenterInterface;
 use PrestaShop\PrestaShop\Core\Grid\Search\SearchCriteria;
-use PrestaShopBundle\Controller\Admin\PrestaShopAdminController;
+use PrestaShopBundle\Controller\Admin\FrameworkBundleAdminController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -23,15 +24,15 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-class CspViolationController extends PrestaShopAdminController
+class CspViolationController extends FrameworkBundleAdminController
 {
-    public function indexAction(Request $request, GridFactoryInterface $cspViolationGridFactory): Response
+    public function indexAction(Request $request, GridFactoryInterface $cspViolationGridFactory, GridPresenterInterface $gridPresenter): Response
     {
         $searchCriteria = $this->buildSearchCriteria($request, 'id', 'desc', 10);
         $grid = $cspViolationGridFactory->getGrid($searchCriteria);
 
         return $this->render('@Modules/belvg_csp_header/views/templates/admin/violations.html.twig', [
-            'grid' => $this->presentGrid($grid),
+            'grid' => $gridPresenter->present($grid),
         ]);
     }
 
@@ -69,13 +70,13 @@ class CspViolationController extends PrestaShopAdminController
         return $this->redirectToRoute('belvg_csp_header_violations_index');
     }
 
-    public function rulesAction(Request $request, GridFactoryInterface $cspRuleGridFactory): Response
+    public function rulesAction(Request $request, GridFactoryInterface $cspRuleGridFactory, GridPresenterInterface $gridPresenter): Response
     {
         $searchCriteria = $this->buildSearchCriteria($request, 'id', 'asc', 50);
         $grid = $cspRuleGridFactory->getGrid($searchCriteria);
 
         return $this->render('@Modules/belvg_csp_header/views/templates/admin/rules.html.twig', [
-            'grid' => $this->presentGrid($grid),
+            'grid' => $gridPresenter->present($grid),
         ]);
     }
 
@@ -104,13 +105,13 @@ class CspViolationController extends PrestaShopAdminController
         return $this->redirectToRoute('belvg_csp_header_rules_index');
     }
 
-    public function candidatesAction(Request $request, GridFactoryInterface $cspCandidateGridFactory): Response
+    public function candidatesAction(Request $request, GridFactoryInterface $cspCandidateGridFactory, GridPresenterInterface $gridPresenter): Response
     {
         $searchCriteria = $this->buildSearchCriteria($request, 'id', 'asc', 50);
         $grid = $cspCandidateGridFactory->getGrid($searchCriteria);
 
         return $this->render('@Modules/belvg_csp_header/views/templates/admin/candidates.html.twig', [
-            'grid' => $this->presentGrid($grid),
+            'grid' => $gridPresenter->present($grid),
         ]);
     }
 

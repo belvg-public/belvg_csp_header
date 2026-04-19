@@ -39,7 +39,7 @@ class CspViolationGridDefinitionFactory extends AbstractGridDefinitionFactory
         return 'CSP Violations';
     }
 
-    protected function getColumns(): ColumnCollectionInterface|ColumnCollection
+    protected function getColumns()
     {
         return (new ColumnCollection())
             ->add(
@@ -108,7 +108,7 @@ class CspViolationGridDefinitionFactory extends AbstractGridDefinitionFactory
             );
     }
 
-    protected function getGridActions(): GridActionCollection|GridActionCollectionInterface
+    protected function getGridActions()
     {
         return (new GridActionCollection())
             ->add(

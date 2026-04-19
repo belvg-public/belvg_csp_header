@@ -35,7 +35,7 @@ class CspRuleCandidateGridDefinitionFactory extends AbstractGridDefinitionFactor
         return 'CSP Rule Candidates';
     }
 
-    protected function getColumns(): ColumnCollectionInterface|ColumnCollection
+    protected function getColumns()
     {
         return (new ColumnCollection())
             ->add(

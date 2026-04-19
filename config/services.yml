@@ -3,10 +3,6 @@ services:
     public: true
     autowire: true
     autoconfigure: true
-    bind:
-      $cspViolationGridFactory: '@belvg_csp_header.grid.factory.csp_violation'
-      $cspRuleGridFactory: '@belvg_csp_header.grid.factory.csp_rule'
-      $cspCandidateGridFactory: '@belvg_csp_header.grid.factory.csp_candidate'
 
   Belvg\CspHeader\Service\CspPolicyEngine: '@belvg_csp_header.service.csp_policy_engine'
 
@@ -16,6 +12,11 @@ services:
     autowire: true
     autoconfigure: true
     public: true
+    bind:
+      $cspViolationGridFactory: '@belvg_csp_header.grid.factory.csp_violation'
+      $cspRuleGridFactory: '@belvg_csp_header.grid.factory.csp_rule'
+      $cspCandidateGridFactory: '@belvg_csp_header.grid.factory.csp_candidate'
+      $gridPresenter: '@prestashop.core.grid.presenter.grid_presenter'
 
   belvg_csp_header.service.context_resolver:
     class: Belvg\CspHeader\Service\ContextResolver
@@ -30,20 +31,26 @@ services:
       $ruleRepository: '@belvg_csp_header.repository.csp_rule'
       $configuration: '@prestashop.adapter.legacy.configuration'
 
-
   belvg_csp_header.service.csp_header_builder:
     class: Belvg\CspHeader\Service\CspHeaderBuilder
     arguments:
       $engine: '@belvg_csp_header.service.csp_policy_engine'
 
+
   # --- VIOLATIONS GRID STACK ---
   belvg_csp_header.grid.definition.factory.csp_violation:
     class: Belvg\CspHeader\Grid\Definition\Factory\CspViolationGridDefinitionFactory
     parent: 'prestashop.core.grid.definition.factory.abstract_grid_definition'
+    public: true
+    autowire: false
+    autoconfigure: false
 
   belvg_csp_header.grid.query_builder.csp_violation:
     class: Belvg\CspHeader\Grid\Query\CspViolationQueryBuilder
     parent: 'prestashop.core.grid.abstract_query_builder'
+    public: true
+    autowire: false
+    autoconfigure: false
 
   belvg_csp_header.grid.data.factory.csp_violation:
     class: PrestaShop\PrestaShop\Core\Grid\Data\Factory\DoctrineGridDataFactory
@@ -61,13 +68,21 @@ services:
       - '@prestashop.core.grid.filter.form_factory'
       - '@prestashop.core.hook.dispatcher'
 
+
+  # --- RULES GRID STACK ---
   belvg_csp_header.grid.definition.factory.csp_rule:
     class: Belvg\CspHeader\Grid\Definition\Factory\CspRuleGridDefinitionFactory
     parent: 'prestashop.core.grid.definition.factory.abstract_grid_definition'
+    public: true
+    autowire: false
+    autoconfigure: false
 
   belvg_csp_header.grid.query_builder.csp_rule:
     class: Belvg\CspHeader\Grid\Query\CspRuleQueryBuilder
     parent: 'prestashop.core.grid.abstract_query_builder'
+    public: true
+    autowire: false
+    autoconfigure: false
 
   belvg_csp_header.grid.data.factory.csp_rule:
     class: PrestaShop\PrestaShop\Core\Grid\Data\Factory\DoctrineGridDataFactory
@@ -85,13 +100,21 @@ services:
       - '@prestashop.core.grid.filter.form_factory'
       - '@prestashop.core.hook.dispatcher'
 
+
+  # --- CANDIDATES GRID STACK ---
   belvg_csp_header.grid.definition.factory.csp_candidate:
     class: Belvg\CspHeader\Grid\Definition\Factory\CspRuleCandidateGridDefinitionFactory
     parent: 'prestashop.core.grid.definition.factory.abstract_grid_definition'
+    public: true
+    autowire: false
+    autoconfigure: false
 
   belvg_csp_header.grid.query_builder.csp_candidate:
     class: Belvg\CspHeader\Grid\Query\CspRuleCandidateQueryBuilder
     parent: 'prestashop.core.grid.abstract_query_builder'
+    public: true
+    autowire: false
+    autoconfigure: false
 
   belvg_csp_header.grid.data.factory.csp_candidate:
     class: PrestaShop\PrestaShop\Core\Grid\Data\Factory\DoctrineGridDataFactory
@@ -109,6 +132,8 @@ services:
       - '@prestashop.core.grid.filter.form_factory'
       - '@prestashop.core.hook.dispatcher'
 
+
+  # --- OTHERS ---
   belvg_csp_header.service.csp_approval_handler:
     class: Belvg\CspHeader\Service\CspApprovalHandler
     arguments:
@@ -124,6 +149,8 @@ services:
     class: Belvg\CspHeader\Grid\Filters\CspViolationFilters
     parent: 'prestashop.core.grid.filter.form_factory'
     public: true
+    autowire: false
+    autoconfigure: false
     tags:
       - { name: 'prestashop.grid.filter', grid: 'csp_violation' }
 
