@@ -25,8 +25,11 @@ class CspRuleQueryBuilder extends AbstractDoctrineQueryBuilder
     {
         $qb = $this->connection->createQueryBuilder()
             ->select('r.id, r.directive, r.allowed_domain')
-            ->from($this->dbPrefix . 'belvg_csp_rule', 'r')
-            ->orderBy($searchCriteria->getOrderBy(), $searchCriteria->getOrderWay());
+            ->from($this->dbPrefix . 'belvg_csp_rule', 'r');
+
+        // Doctrine's orderBy() does not escape identifiers, so the column/direction
+        // coming from the request must be validated against a whitelist to avoid SQLi.
+        $qb->orderBy('r.' . $this->resolveOrderColumn($searchCriteria), $this->resolveOrderWay($searchCriteria));
 
         $qb->setFirstResult((int) $searchCriteria->getOffset());
 
@@ -42,5 +45,19 @@ class CspRuleQueryBuilder extends AbstractDoctrineQueryBuilder
         return $this->connection->createQueryBuilder()
             ->select('COUNT(r.id)')
             ->from($this->dbPrefix . 'belvg_csp_rule', 'r');
+    }
+
+    private function resolveOrderColumn(SearchCriteriaInterface $searchCriteria): string
+    {
+        $allowed = ['id', 'directive', 'allowed_domain'];
+        $orderBy = (string) $searchCriteria->getOrderBy();
+        $column = strpos($orderBy, '.') !== false ? substr(strrchr($orderBy, '.'), 1) : $orderBy;
+
+        return in_array($column, $allowed, true) ? $column : 'id';
+    }
+
+    private function resolveOrderWay(SearchCriteriaInterface $searchCriteria): string
+    {
+        return strtoupper((string) $searchCriteria->getOrderWay()) === 'DESC' ? 'DESC' : 'ASC';
     }
 }

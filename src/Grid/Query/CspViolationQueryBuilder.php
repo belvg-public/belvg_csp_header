@@ -27,10 +27,9 @@ class CspViolationQueryBuilder extends AbstractDoctrineQueryBuilder
             ->select('v.id, v.directive, v.blocked_uri, v.document_uri, v.occurrences, v.updated_at')
             ->from($this->dbPrefix . 'belvg_csp_violation', 'v');
 
-        $orderBy = $searchCriteria->getOrderBy();
-        $orderBy = strpos($orderBy, '.') === false ? 'v.' . $orderBy : $orderBy;
-
-        $qb->orderBy($orderBy, $searchCriteria->getOrderWay());
+        // Doctrine's orderBy() does not escape identifiers, so the column/direction
+        // coming from the request must be validated against a whitelist to avoid SQLi.
+        $qb->orderBy('v.' . $this->resolveOrderColumn($searchCriteria), $this->resolveOrderWay($searchCriteria));
 
         $qb->setFirstResult((int) $searchCriteria->getOffset());
 
@@ -46,5 +45,20 @@ class CspViolationQueryBuilder extends AbstractDoctrineQueryBuilder
         return $this->connection->createQueryBuilder()
             ->select('COUNT(v.id)')
             ->from($this->dbPrefix . 'belvg_csp_violation', 'v');
+    }
+
+    private function resolveOrderColumn(SearchCriteriaInterface $searchCriteria): string
+    {
+        $allowed = ['id', 'directive', 'blocked_uri', 'document_uri', 'occurrences', 'updated_at'];
+        $orderBy = (string) $searchCriteria->getOrderBy();
+        // Accept both "column" and "alias.column" forms coming from the grid.
+        $column = strpos($orderBy, '.') !== false ? substr(strrchr($orderBy, '.'), 1) : $orderBy;
+
+        return in_array($column, $allowed, true) ? $column : 'id';
+    }
+
+    private function resolveOrderWay(SearchCriteriaInterface $searchCriteria): string
+    {
+        return strtoupper((string) $searchCriteria->getOrderWay()) === 'ASC' ? 'ASC' : 'DESC';
     }
 }
