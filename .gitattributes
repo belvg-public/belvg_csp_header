@@ -1,0 +1,9 @@
+# Exclude development-only files from the distributed module archive
+# (git archive / release zips). Keeps the shipped module lean.
+/tests               export-ignore
+/phpunit.xml.dist    export-ignore
+/.phpunit.cache      export-ignore
+/.gitattributes      export-ignore
+/.gitignore          export-ignore
+/.github             export-ignore
+/phpunit.phar        export-ignore

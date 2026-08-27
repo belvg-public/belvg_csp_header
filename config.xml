@@ -2,7 +2,7 @@
 <module>
     <name>belvg_csp_header</name>
     <displayName><![CDATA[BelVG CSP Manager]]></displayName>
-    <version><![CDATA[1.0.0]]></version>
+    <version><![CDATA[1.1.0]]></version>
     <description><![CDATA[Easily monitor, build, and enforce Content Security Policy (CSP) headers to protect your store against XSS attacks]]></description>
     <author><![CDATA[BelVG]]></author>
     <tab><![CDATA[administration]]></tab>

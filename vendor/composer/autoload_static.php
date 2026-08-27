@@ -7,20 +7,45 @@ namespace Composer\Autoload;
 class ComposerStaticInita6b471903d7db47f89d154894a3e039e
 {
     public static $prefixLengthsPsr4 = array (
-        'B' => 
+        'B' =>
         array (
             'Belvg\\CspHeader\\' => 16,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'Belvg\\CspHeader\\' => 
+        'Belvg\\CspHeader\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
     );
 
     public static $classMap = array (
+        'Belvg\\CspHeader\\Command\\CleanupViolationsCommand' => __DIR__ . '/../..' . '/src/Command/CleanupViolationsCommand.php',
+        'Belvg\\CspHeader\\Controller\\Admin\\AbstractCspController' => __DIR__ . '/../..' . '/src/Controller/Admin/AbstractCspController.php',
+        'Belvg\\CspHeader\\Controller\\Admin\\CandidateController' => __DIR__ . '/../..' . '/src/Controller/Admin/CandidateController.php',
+        'Belvg\\CspHeader\\Controller\\Admin\\RuleController' => __DIR__ . '/../..' . '/src/Controller/Admin/RuleController.php',
+        'Belvg\\CspHeader\\Controller\\Admin\\ViolationController' => __DIR__ . '/../..' . '/src/Controller/Admin/ViolationController.php',
+        'Belvg\\CspHeader\\EventSubscriber\\AdminHeaderSubscriber' => __DIR__ . '/../..' . '/src/EventSubscriber/AdminHeaderSubscriber.php',
+        'Belvg\\CspHeader\\Grid\\Definition\\Factory\\CspRuleCandidateGridDefinitionFactory' => __DIR__ . '/../..' . '/src/Grid/Definition/Factory/CspRuleCandidateGridDefinitionFactory.php',
+        'Belvg\\CspHeader\\Grid\\Definition\\Factory\\CspRuleGridDefinitionFactory' => __DIR__ . '/../..' . '/src/Grid/Definition/Factory/CspRuleGridDefinitionFactory.php',
+        'Belvg\\CspHeader\\Grid\\Definition\\Factory\\CspViolationGridDefinitionFactory' => __DIR__ . '/../..' . '/src/Grid/Definition/Factory/CspViolationGridDefinitionFactory.php',
+        'Belvg\\CspHeader\\Grid\\Filters\\CspViolationFilters' => __DIR__ . '/../..' . '/src/Grid/Filters/CspViolationFilters.php',
+        'Belvg\\CspHeader\\Grid\\Query\\CspRuleCandidateQueryBuilder' => __DIR__ . '/../..' . '/src/Grid/Query/CspRuleCandidateQueryBuilder.php',
+        'Belvg\\CspHeader\\Grid\\Query\\CspRuleQueryBuilder' => __DIR__ . '/../..' . '/src/Grid/Query/CspRuleQueryBuilder.php',
+        'Belvg\\CspHeader\\Grid\\Query\\CspViolationQueryBuilder' => __DIR__ . '/../..' . '/src/Grid/Query/CspViolationQueryBuilder.php',
+        'Belvg\\CspHeader\\Repository\\CandidateRepository' => __DIR__ . '/../..' . '/src/Repository/CandidateRepository.php',
+        'Belvg\\CspHeader\\Repository\\CspRuleRepository' => __DIR__ . '/../..' . '/src/Repository/CspRuleRepository.php',
+        'Belvg\\CspHeader\\Repository\\ViolationRepository' => __DIR__ . '/../..' . '/src/Repository/ViolationRepository.php',
+        'Belvg\\CspHeader\\Service\\ContextResolver' => __DIR__ . '/../..' . '/src/Service/ContextResolver.php',
+        'Belvg\\CspHeader\\Service\\CspApprovalHandler' => __DIR__ . '/../..' . '/src/Service/CspApprovalHandler.php',
+        'Belvg\\CspHeader\\Service\\CspHeaderBuilder' => __DIR__ . '/../..' . '/src/Service/CspHeaderBuilder.php',
+        'Belvg\\CspHeader\\Service\\CspPolicyEngine' => __DIR__ . '/../..' . '/src/Service/CspPolicyEngine.php',
+        'Belvg\\CspHeader\\Service\\CspReportParser' => __DIR__ . '/../..' . '/src/Service/CspReportParser.php',
+        'Belvg\\CspHeader\\Service\\RiskScorer' => __DIR__ . '/../..' . '/src/Service/RiskScorer.php',
+        'Belvg\\CspHeader\\Service\\ServiceFactory' => __DIR__ . '/../..' . '/src/Service/ServiceFactory.php',
+        'Belvg\\CspHeader\\Service\\UriNormalizer' => __DIR__ . '/../..' . '/src/Service/UriNormalizer.php',
+        'Belvg\\CspHeader\\Service\\ViolationIngestor' => __DIR__ . '/../..' . '/src/Service/ViolationIngestor.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
     );
 
