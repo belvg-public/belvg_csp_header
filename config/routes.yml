@@ -2,7 +2,7 @@ belvg_csp_header_violations_index:
   path: /belvg-csp/violations
   methods: [GET, POST]
   defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::indexAction'
+    _controller: 'Belvg\CspHeader\Controller\Admin\ViolationController::indexAction'
     _legacy_controller: 'AdminBelvgCspHeaderViolations'
     _legacy_link: 'AdminBelvgCspHeaderViolations'
 
@@ -10,7 +10,7 @@ belvg_csp_header_violations_delete:
   path: /belvg-csp/violations/{violationId}/delete
   methods: [POST]
   defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::deleteAction'
+    _controller: 'Belvg\CspHeader\Controller\Admin\ViolationController::deleteAction'
   requirements:
     violationId: \d+
 
@@ -18,33 +18,53 @@ belvg_csp_header_violations_approve:
   path: /belvg-csp/violations/{violationId}/approve
   methods: [POST]
   defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::approveAction'
+    _controller: 'Belvg\CspHeader\Controller\Admin\ViolationController::approveAction'
   requirements:
     violationId: \d+
+
+belvg_csp_header_violations_clear:
+  path: /belvg-csp/violations/clear
+  methods: [POST]
+  defaults:
+    _controller: 'Belvg\CspHeader\Controller\Admin\ViolationController::clearAllAction'
+
+belvg_csp_header_violations_export:
+  path: /belvg-csp/violations/export
+  methods: [GET]
+  defaults:
+    _controller: 'Belvg\CspHeader\Controller\Admin\ViolationController::exportAction'
 
 belvg_csp_header_rules_index:
   path: /belvg-csp/rules
   methods: [GET]
   defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::rulesAction'
+    _controller: 'Belvg\CspHeader\Controller\Admin\RuleController::indexAction'
 
 belvg_csp_header_rules_delete:
   path: /belvg-csp/rules/{ruleId}/delete
   methods: [POST]
   defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::deleteRuleAction'
+    _controller: 'Belvg\CspHeader\Controller\Admin\RuleController::deleteAction'
+  requirements:
+    ruleId: \d+
+
+belvg_csp_header_rules_export:
+  path: /belvg-csp/rules/export
+  methods: [GET]
+  defaults:
+    _controller: 'Belvg\CspHeader\Controller\Admin\RuleController::exportAction'
 
 belvg_csp_header_candidates_index:
   path: /belvg-csp/candidates
   methods: [GET]
   defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::candidatesAction'
+    _controller: 'Belvg\CspHeader\Controller\Admin\CandidateController::indexAction'
 
 belvg_csp_header_candidates_approve:
   path: /belvg-csp/candidates/{candidateId}/approve
   methods: [POST]
   defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::approveCandidateAction'
+    _controller: 'Belvg\CspHeader\Controller\Admin\CandidateController::approveAction'
   requirements:
     candidateId: \d+
 
@@ -52,24 +72,12 @@ belvg_csp_header_candidates_reject:
   path: /belvg-csp/candidates/{candidateId}/reject
   methods: [POST]
   defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::rejectCandidateAction'
+    _controller: 'Belvg\CspHeader\Controller\Admin\CandidateController::rejectAction'
   requirements:
     candidateId: \d+
 
-belvg_csp_header_violations_clear:
-  path: /belvg-csp/violations/clear
+belvg_csp_header_candidates_bulk_reject:
+  path: /belvg-csp/candidates/bulk-reject
   methods: [POST]
   defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::clearAllAction'
-
-belvg_csp_header_rules_export:
-  path: /belvg-csp/rules/export
-  methods: [GET]
-  defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::exportRulesAction'
-
-belvg_csp_header_violations_export:
-  path: /belvg-csp/violations/export
-  methods: [GET]
-  defaults:
-    _controller: 'Belvg\CspHeader\Controller\Admin\CspViolationController::exportViolationsAction'
+    _controller: 'Belvg\CspHeader\Controller\Admin\CandidateController::bulkRejectAction'

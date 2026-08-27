@@ -11,6 +11,10 @@ declare(strict_types=1);
 
 namespace Belvg\CspHeader\Service;
 
+use Belvg\CspHeader\Repository\CandidateRepository;
+use Belvg\CspHeader\Repository\CspRuleRepository;
+use Belvg\CspHeader\Repository\ViolationRepository;
+
 if (!defined('_PS_VERSION_')) {
     exit;
 }
@@ -18,43 +22,44 @@ if (!defined('_PS_VERSION_')) {
 class CspApprovalHandler
 {
     private CspPolicyEngine $engine;
+    private UriNormalizer $normalizer;
+    private CspRuleRepository $ruleRepository;
+    private ViolationRepository $violationRepository;
+    private CandidateRepository $candidateRepository;
 
-    public function __construct(CspPolicyEngine $engine)
-    {
+    public function __construct(
+        CspPolicyEngine $engine,
+        UriNormalizer $normalizer,
+        CspRuleRepository $ruleRepository,
+        ViolationRepository $violationRepository,
+        CandidateRepository $candidateRepository
+    ) {
         $this->engine = $engine;
+        $this->normalizer = $normalizer;
+        $this->ruleRepository = $ruleRepository;
+        $this->violationRepository = $violationRepository;
+        $this->candidateRepository = $candidateRepository;
     }
 
     /**
      * Approves a raw violation directly.
      *
-     * @param int $violationId
-     *
-     * @return string
-     *
      * @throws \Exception
      */
     public function approveViolation(int $violationId): string
     {
-        $db = \Db::getInstance();
-        $violation = $db->getRow('SELECT directive, blocked_uri FROM `' . _DB_PREFIX_ . 'belvg_csp_violation` WHERE id = ' . (int) $violationId);
+        $violation = $this->violationRepository->findById($violationId);
 
         if (!$violation) {
             throw new \Exception('Violation not found.');
         }
 
         $rawUri = $violation['blocked_uri'];
-        $finalValue = $this->normalizeUri($rawUri);
-        $directive = pSQL($violation['directive']);
-        $allowedDomain = pSQL($finalValue);
+        $finalValue = $this->normalizer->normalize($rawUri);
 
-        $db->insert('belvg_csp_rule', [
-            'directive' => $directive,
-            'allowed_domain' => $allowedDomain,
-            'source' => 'manual',
-        ], false, true, \Db::INSERT_IGNORE);
-
-        $db->update('belvg_csp_rule_candidate', ['status' => 'approved'], 'directive = "' . $directive . '" AND value = "' . $allowedDomain . '"');
-        $db->delete('belvg_csp_violation', 'directive = "' . $directive . '" AND blocked_uri = "' . pSQL($rawUri) . '"');
+        $this->ruleRepository->insert($violation['directive'], $finalValue, 'manual');
+        $this->candidateRepository->updateStatusByDirectiveValue($violation['directive'], $finalValue, 'approved');
+        $this->violationRepository->deleteByDirectiveAndBlockedUri($violation['directive'], $rawUri);
 
         $this->engine->clearCache();
 
@@ -64,26 +69,18 @@ class CspApprovalHandler
     /**
      * Approves a candidate and cleans up matching violations.
      *
-     * @param int $candidateId
-     *
      * @throws \Exception
      */
     public function approveCandidate(int $candidateId): void
     {
-        $db = \Db::getInstance();
-        $candidate = $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'belvg_csp_rule_candidate` WHERE id = ' . (int) $candidateId);
+        $candidate = $this->candidateRepository->findById($candidateId);
 
         if (!$candidate) {
             throw new \Exception('Candidate not found.');
         }
 
-        $db->insert('belvg_csp_rule', [
-            'directive' => pSQL($candidate['directive']),
-            'allowed_domain' => pSQL($candidate['value']),
-            'source' => 'candidate',
-        ], false, true, \Db::INSERT_IGNORE);
-
-        $db->update('belvg_csp_rule_candidate', ['status' => 'approved'], 'id = ' . (int) $candidateId);
+        $this->ruleRepository->insert($candidate['directive'], $candidate['value'], 'candidate');
+        $this->candidateRepository->updateStatus($candidateId, 'approved');
 
         $this->cleanupViolations($candidate['directive'], $candidate['value']);
         $this->engine->clearCache();
@@ -91,8 +88,7 @@ class CspApprovalHandler
 
     private function cleanupViolations(string $directive, string $candidateValue): void
     {
-        $db = \Db::getInstance();
-        $violations = $db->executeS('SELECT id, blocked_uri FROM `' . _DB_PREFIX_ . 'belvg_csp_violation` WHERE directive = "' . pSQL($directive) . '"');
+        $violations = $this->violationRepository->findByDirective($directive);
 
         if (empty($violations)) {
             return;
@@ -100,7 +96,7 @@ class CspApprovalHandler
 
         $idsToDelete = [];
         foreach ($violations as $v) {
-            $normalizedValue = $this->normalizeUri($v['blocked_uri']);
+            $normalizedValue = $this->normalizer->normalize($v['blocked_uri']);
 
             if ($normalizedValue === $candidateValue
                 || ($candidateValue === 'data:' && strpos($v['blocked_uri'], 'data:') === 0)
@@ -110,41 +106,6 @@ class CspApprovalHandler
             }
         }
 
-        if (!empty($idsToDelete)) {
-            $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'belvg_csp_violation` WHERE id IN (' . implode(',', $idsToDelete) . ')');
-        }
-    }
-
-    public function normalizeUri(string $rawUri): string
-    {
-        $keywords = [
-            'eval' => "'unsafe-eval'",
-            'inline' => "'unsafe-inline'",
-            'self' => "'self'",
-            'none' => "'none'",
-            'wasm-unsafe-eval' => "'wasm-unsafe-eval'",
-        ];
-
-        if (isset($keywords[$rawUri])) {
-            return $keywords[$rawUri];
-        }
-
-        // Handle special schemes
-        if (in_array($rawUri, ['data', 'blob', 'mediastream', 'filesystem'])) {
-            return $rawUri . ':';
-        }
-
-        // Handle full data/blob URIs sent by some browsers
-        if (strpos($rawUri, 'data:') === 0) {
-            return 'data:';
-        }
-        if (strpos($rawUri, 'blob:') === 0) {
-            return 'blob:';
-        }
-
-        // Extract host for standard URLs
-        $host = parse_url($rawUri, PHP_URL_HOST);
-
-        return $host ?: $rawUri;
+        $this->violationRepository->deleteByIds($idsToDelete);
     }
 }

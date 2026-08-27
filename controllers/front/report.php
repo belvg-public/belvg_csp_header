@@ -9,8 +9,7 @@
 
 declare(strict_types=1);
 
-use Belvg\CspHeader\Repository\CspRuleRepository;
-use Belvg\CspHeader\Service\ContextResolver;
+use Belvg\CspHeader\Service\ServiceFactory;
 use PrestaShop\PrestaShop\Adapter\SymfonyContainer;
 
 if (!defined('_PS_VERSION_')) {
@@ -42,14 +41,7 @@ class Belvg_csp_headerReportModuleFrontController extends ModuleFrontController
             }
 
             if (!$ingestor) {
-                $resolver = new ContextResolver();
-                $repository = new CspRuleRepository();
-                $configuration = new \PrestaShop\PrestaShop\Adapter\Configuration();
-
-                $engine = new \Belvg\CspHeader\Service\CspPolicyEngine($resolver, $repository, $configuration);
-                $approvalHandler = new \Belvg\CspHeader\Service\CspApprovalHandler($engine);
-
-                $ingestor = new \Belvg\CspHeader\Service\ViolationIngestor($approvalHandler);
+                $ingestor = ServiceFactory::createViolationIngestor();
             }
 
             $ingestor->ingest($payload);

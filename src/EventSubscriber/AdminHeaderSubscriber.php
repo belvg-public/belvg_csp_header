@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Belvg\CspHeader\EventSubscriber;
 
+use Belvg\CspHeader\Service\ContextResolver;
 use Belvg\CspHeader\Service\CspHeaderBuilder;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -20,13 +21,20 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+/**
+ * Emits CSP headers on Back Office (Symfony) responses. Front-office pages are
+ * handled by the legacy actionFrontControllerInitAfter hook, so this subscriber
+ * is deliberately scoped to admin requests to avoid emitting the header twice.
+ */
 class AdminHeaderSubscriber implements EventSubscriberInterface
 {
     private CspHeaderBuilder $builder;
+    private ContextResolver $contextResolver;
 
-    public function __construct(CspHeaderBuilder $builder)
+    public function __construct(CspHeaderBuilder $builder, ContextResolver $contextResolver)
     {
         $this->builder = $builder;
+        $this->contextResolver = $contextResolver;
     }
 
     public static function getSubscribedEvents(): array
@@ -42,12 +50,20 @@ class AdminHeaderSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $csp = $this->builder->build();
+        if (!$this->contextResolver->isAdmin()) {
+            return;
+        }
 
         $response = $event->getResponse();
-        $response->headers->set($csp['name'], $csp['content']);
 
-        $reportUri = \Context::getContext()->link->getModuleLink('belvg_csp_header', 'report');
-        $response->headers->set('Reporting-Endpoints', 'csp-endpoint="' . $reportUri . '"');
+        // CSP only governs document loads. Skip CSV exports, JSON/AJAX payloads,
+        // binary downloads, etc. — the header would be dead weight there.
+        if (strpos((string) $response->headers->get('Content-Type'), 'text/html') === false) {
+            return;
+        }
+
+        foreach ($this->builder->getHeaders() as $name => $value) {
+            $response->headers->set($name, $value);
+        }
     }
 }

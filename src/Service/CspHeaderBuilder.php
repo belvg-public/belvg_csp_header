@@ -28,6 +28,31 @@ class CspHeaderBuilder
     }
 
     /**
+     * Single source of truth for the response headers this module emits.
+     * Both the legacy front-office hook and the Symfony subscriber consume this
+     * so the two emission paths can never drift.
+     *
+     * @return array<string, string> header name => value
+     */
+    public function getHeaders(): array
+    {
+        $csp = $this->build();
+
+        // Defensive: a custom/overridden policy engine could yield a malformed
+        // build(). Return nothing rather than emit a broken header or warn.
+        if (empty($csp['name']) || empty($csp['content'])) {
+            return [];
+        }
+
+        $reportUri = \Context::getContext()->link->getModuleLink('belvg_csp_header', 'report');
+
+        return [
+            $csp['name'] => $csp['content'],
+            'Reporting-Endpoints' => 'csp-endpoint="' . $reportUri . '"',
+        ];
+    }
+
+    /**
      * Returns an array containing the Header Name and the Policy String
      */
     public function build(): array

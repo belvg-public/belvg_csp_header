@@ -12,7 +12,24 @@ services:
 
   Belvg\CspHeader\Service\CspApprovalHandler: '@belvg_csp_header.service.csp_approval_handler'
 
-  Belvg\CspHeader\Controller\Admin\CspViolationController:
+  # Aliases so controller action-arguments can autowire the repositories by class.
+  Belvg\CspHeader\Repository\CspRuleRepository: '@belvg_csp_header.repository.csp_rule'
+
+  Belvg\CspHeader\Repository\ViolationRepository: '@belvg_csp_header.repository.violation'
+
+  Belvg\CspHeader\Repository\CandidateRepository: '@belvg_csp_header.repository.candidate'
+
+  Belvg\CspHeader\Controller\Admin\ViolationController:
+    autowire: true
+    autoconfigure: true
+    public: true
+
+  Belvg\CspHeader\Controller\Admin\RuleController:
+    autowire: true
+    autoconfigure: true
+    public: true
+
+  Belvg\CspHeader\Controller\Admin\CandidateController:
     autowire: true
     autoconfigure: true
     public: true
@@ -20,8 +37,31 @@ services:
   belvg_csp_header.service.context_resolver:
     class: Belvg\CspHeader\Service\ContextResolver
 
+  belvg_csp_header.service.uri_normalizer:
+    class: Belvg\CspHeader\Service\UriNormalizer
+
+  belvg_csp_header.service.report_parser:
+    class: Belvg\CspHeader\Service\CspReportParser
+
+  belvg_csp_header.service.risk_scorer:
+    class: Belvg\CspHeader\Service\RiskScorer
+
   belvg_csp_header.repository.csp_rule:
     class: Belvg\CspHeader\Repository\CspRuleRepository
+
+  belvg_csp_header.repository.violation:
+    class: Belvg\CspHeader\Repository\ViolationRepository
+
+  belvg_csp_header.repository.candidate:
+    class: Belvg\CspHeader\Repository\CandidateRepository
+
+  belvg_csp_header.command.cleanup_violations:
+    class: Belvg\CspHeader\Command\CleanupViolationsCommand
+    arguments:
+      $violationRepository: '@belvg_csp_header.repository.violation'
+      $configuration: '@prestashop.adapter.legacy.configuration'
+    tags:
+      - { name: 'console.command' }
 
   belvg_csp_header.service.csp_policy_engine:
     class: Belvg\CspHeader\Service\CspPolicyEngine
@@ -113,12 +153,20 @@ services:
     class: Belvg\CspHeader\Service\CspApprovalHandler
     arguments:
       $engine: '@belvg_csp_header.service.csp_policy_engine'
+      $normalizer: '@belvg_csp_header.service.uri_normalizer'
+      $ruleRepository: '@belvg_csp_header.repository.csp_rule'
+      $violationRepository: '@belvg_csp_header.repository.violation'
+      $candidateRepository: '@belvg_csp_header.repository.candidate'
 
   # Register the ingestor as a service
   belvg_csp_header.service.violation_ingestor:
     class: Belvg\CspHeader\Service\ViolationIngestor
     arguments:
-      $approvalHandler: '@belvg_csp_header.service.csp_approval_handler'
+      $parser: '@belvg_csp_header.service.report_parser'
+      $normalizer: '@belvg_csp_header.service.uri_normalizer'
+      $violationRepository: '@belvg_csp_header.repository.violation'
+      $candidateRepository: '@belvg_csp_header.repository.candidate'
+      $riskScorer: '@belvg_csp_header.service.risk_scorer'
 
   belvg_csp_header.grid.filters.csp_violation:
     class: Belvg\CspHeader\Grid\Filters\CspViolationFilters
@@ -130,5 +178,6 @@ services:
   Belvg\CspHeader\EventSubscriber\AdminHeaderSubscriber:
     arguments:
       $builder: '@belvg_csp_header.service.csp_header_builder'
+      $contextResolver: '@belvg_csp_header.service.context_resolver'
     tags:
       - { name: kernel.event_subscriber }
