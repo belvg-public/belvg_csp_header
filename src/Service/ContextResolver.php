@@ -60,10 +60,12 @@ class ContextResolver
             }
         }
 
-        // 3rd-party modules
-        $uri = $_SERVER['REQUEST_URI'] ?? '';
-        $checkoutPatterns = '/checkout|order-opc|steasycheckout|supercheckout|quickcheckout|order/i';
+        // 3rd-party modules: match on path segments only, never the query string,
+        // and anchor the tokens so unrelated URLs (e.g. /reorder, ?x=order) don't
+        // wrongly inherit the checkout policy.
+        $path = strtok($_SERVER['REQUEST_URI'] ?? '', '?') ?: '';
+        $checkoutPatterns = '~(^|/)(checkout|order|order-opc|steasycheckout|supercheckout|quickcheckout)(/|$)~i';
 
-        return (bool) preg_match($checkoutPatterns, $uri);
+        return (bool) preg_match($checkoutPatterns, $path);
     }
 }
