@@ -9,11 +9,7 @@
 
 declare(strict_types=1);
 
-use Belvg\CspHeader\Repository\CspRuleRepository;
-use Belvg\CspHeader\Service\ContextResolver;
-use Belvg\CspHeader\Service\CspHeaderBuilder;
-use Belvg\CspHeader\Service\CspPolicyEngine;
-use PrestaShop\PrestaShop\Adapter\Configuration as LegacyConfiguration;
+use Belvg\CspHeader\Service\ServiceFactory;
 use PrestaShop\PrestaShop\Adapter\SymfonyContainer;
 
 if (!defined('_PS_VERSION_')) {
@@ -30,7 +26,7 @@ class Belvg_csp_header extends Module
     public function __construct()
     {
         $this->name = 'belvg_csp_header';
-        $this->version = '1.0.0';
+        $this->version = '1.1.0';
         $this->author = 'BelVG';
         $this->tab = 'administration';
         $this->need_instance = 0;
@@ -99,6 +95,7 @@ class Belvg_csp_header extends Module
     {
         Configuration::deleteByName('BELVG_CSP_MODE');
         Configuration::deleteByName('BELVG_CSP_NONCE_ENABLED');
+        Configuration::deleteByName('BELVG_CSP_RETENTION_DAYS');
 
         return parent::uninstall()
             && $this->uninstallDb();
@@ -154,20 +151,20 @@ class Belvg_csp_header extends Module
             }
 
             if (!$builder) {
-                $resolver = new ContextResolver();
-                $repository = new CspRuleRepository();
-                $configuration = new LegacyConfiguration();
-
-                $engine = new CspPolicyEngine($resolver, $repository, $configuration);
-                $builder = new CspHeaderBuilder($engine);
+                $builder = ServiceFactory::createHeaderBuilder();
             }
 
-            $csp = $builder->build();
-            header(sprintf('%s: %s', $csp['name'], $csp['content']));
+            $headers = $builder->getHeaders();
+            if (empty($headers)) {
+                return;
+            }
 
-            $reportUri = Context::getContext()->link->getModuleLink('belvg_csp_header', 'report');
-            header('Reporting-Endpoints: csp-endpoint="' . $reportUri . '"');
-        } catch (\Exception $e) {
+            foreach ($headers as $name => $value) {
+                header(sprintf('%s: %s', $name, $value));
+            }
+        } catch (\Throwable $e) {
+            // \Throwable (not just \Exception) so a TypeError/Error in the fallback
+            // chain can never turn CSP injection into a front-office 500.
             PrestaShopLogger::addLog('CSP Injection Error: ' . $e->getMessage(), 3);
         }
     }
@@ -182,13 +179,9 @@ class Belvg_csp_header extends Module
         if (Tools::isSubmit('submitBelvgCsp')) {
             Configuration::updateValue('BELVG_CSP_MODE', (int) Tools::getValue('BELVG_CSP_MODE'));
             Configuration::updateValue('BELVG_CSP_NONCE_ENABLED', (int) Tools::getValue('BELVG_CSP_NONCE_ENABLED'));
+            Configuration::updateValue('BELVG_CSP_RETENTION_DAYS', max(0, (int) Tools::getValue('BELVG_CSP_RETENTION_DAYS')));
 
-            $resolver = new ContextResolver();
-            $repository = new CspRuleRepository();
-            $configuration = new LegacyConfiguration();
-
-            $engine = new CspPolicyEngine($resolver, $repository, $configuration);
-            $engine->clearCache();
+            ServiceFactory::createPolicyEngine()->clearCache();
 
             $output .= $this->displayConfirmation($this->trans('Settings updated.', [], 'Modules.Belvgcspheader.Admin'));
         }
@@ -227,6 +220,13 @@ class Belvg_csp_header extends Module
                             ['id' => 'nonce_off', 'value' => 0, 'label' => 'Disabled'],
                         ],
                     ],
+                    [
+                        'type' => 'text',
+                        'label' => $this->trans('Log retention (days)', [], 'Modules.Belvgcspheader.Admin'),
+                        'name' => 'BELVG_CSP_RETENTION_DAYS',
+                        'class' => 'fixed-width-sm',
+                        'desc' => $this->trans('Violation logs older than this are removed by "php bin/console belvg:csp:cleanup". 0 disables cleanup. Rules and candidates are never deleted.', [], 'Modules.Belvgcspheader.Admin'),
+                    ],
                 ],
                 'submit' => [
                     'title' => $this->trans('Save', [], 'Admin.Actions'),
@@ -243,6 +243,8 @@ class Belvg_csp_header extends Module
         $helper->token = Tools::getAdminTokenLite('AdminModules');
         $helper->fields_value['BELVG_CSP_MODE'] = Configuration::get('BELVG_CSP_MODE');
         $helper->fields_value['BELVG_CSP_NONCE_ENABLED'] = Configuration::get('BELVG_CSP_NONCE_ENABLED');
+        $retentionDays = Configuration::get('BELVG_CSP_RETENTION_DAYS');
+        $helper->fields_value['BELVG_CSP_RETENTION_DAYS'] = ($retentionDays === false || $retentionDays === null) ? 30 : (int) $retentionDays;
 
         return $helper->generateForm([$fields_form]);
     }
