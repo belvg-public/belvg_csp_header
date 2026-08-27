@@ -4,6 +4,20 @@
     <div class="row">
         <div class="col-sm-12">
             <h2>BelVG CSP Security - Rule Candidates</h2>
+
+            {% set filters = app.request.query.all.filters|default({}) %}
+            {% set highRiskActive = filters.status|default('') == 'pending' and filters.min_risk is defined %}
+            <div class="mb-2">
+                <a href="{{ path('belvg_csp_header_candidates_index', {'filters': {'status': 'pending', 'min_risk': 45}, 'orderBy': 'risk_score', 'orderWay': 'desc'}) }}"
+                   class="btn {{ highRiskActive ? 'btn-primary' : 'btn-outline-primary' }}">
+                    <i class="material-icons">priority_high</i> Show high-risk pending
+                </a>
+                <a href="{{ path('belvg_csp_header_candidates_index') }}"
+                   class="btn {{ highRiskActive ? 'btn-outline-secondary' : 'btn-primary' }}">
+                    Show all
+                </a>
+            </div>
+
             {{ include('@PrestaShop/Admin/Common/Grid/grid_panel.html.twig', {'grid': grid}) }}
         </div>
     </div>

@@ -11,11 +11,16 @@ declare(strict_types=1);
 
 namespace Belvg\CspHeader\Grid\Definition\Factory;
 
+use PrestaShop\PrestaShop\Core\Grid\Action\Bulk\BulkActionCollection;
+use PrestaShop\PrestaShop\Core\Grid\Action\Bulk\BulkActionCollectionInterface;
+use PrestaShop\PrestaShop\Core\Grid\Action\Bulk\Type\SubmitBulkAction;
 use PrestaShop\PrestaShop\Core\Grid\Action\Row\RowActionCollection;
 use PrestaShop\PrestaShop\Core\Grid\Action\Row\Type\SubmitRowAction;
 use PrestaShop\PrestaShop\Core\Grid\Column\ColumnCollection;
 use PrestaShop\PrestaShop\Core\Grid\Column\ColumnCollectionInterface;
 use PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\ActionColumn;
+use PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\BadgeColumn;
+use PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\BulkActionColumn;
 use PrestaShop\PrestaShop\Core\Grid\Column\Type\Common\DataColumn;
 use PrestaShop\PrestaShop\Core\Grid\Definition\Factory\AbstractGridDefinitionFactory;
 
@@ -39,6 +44,10 @@ class CspRuleCandidateGridDefinitionFactory extends AbstractGridDefinitionFactor
     {
         return (new ColumnCollection())
             ->add(
+                (new BulkActionColumn('bulk'))
+                    ->setOptions(['bulk_field' => 'id']),
+            )
+            ->add(
                 (new DataColumn('id'))
                     ->setName('ID')
                     ->setOptions(['field' => 'id']),
@@ -58,14 +67,19 @@ class CspRuleCandidateGridDefinitionFactory extends AbstractGridDefinitionFactor
                     ->setName('Hits')
                     ->setOptions(['field' => 'occurrences']),
             )
-            /*
-             * @TODO: define risk scoring logic
             ->add(
-                (new DataColumn('risk_score'))
+                (new BadgeColumn('risk_score'))
                     ->setName('Risk')
-                    ->setOptions(['field' => 'risk_score'])
+                    ->setOptions([
+                        'field' => 'risk_score',
+                        // Empty column-level badge_type so the template falls through to
+                        // the per-row colour supplied by the query's risk_badge_type.
+                        'badge_type' => '',
+                        'badge_type_field' => 'risk_badge_type',
+                        'clickable' => false,
+                        'alignment' => 'left',
+                    ]),
             )
-            */
             ->add(
                 (new DataColumn('status'))
                     ->setName('Status')
@@ -100,6 +114,24 @@ class CspRuleCandidateGridDefinitionFactory extends AbstractGridDefinitionFactor
                                         'confirm_message' => 'Reject this CSP rule?',
                                     ]),
                             ),
+                    ]),
+            );
+    }
+
+    /**
+     * Only a bulk *reject* is offered. Bulk approve is deliberately omitted:
+     * whitelisting a source weakens the policy, so every approval must be a
+     * considered, per-item decision — never a "select all" reflex.
+     */
+    protected function getBulkActions(): BulkActionCollectionInterface|BulkActionCollection
+    {
+        return (new BulkActionCollection())
+            ->add(
+                (new SubmitBulkAction('reject_selected'))
+                    ->setName('Reject selected')
+                    ->setOptions([
+                        'submit_route' => 'belvg_csp_header_candidates_bulk_reject',
+                        'confirm_message' => 'Reject the selected CSP rule candidates?',
                     ]),
             );
     }
