@@ -66,12 +66,13 @@ Navigate to **Module Manager** → **BelVG CSP Manager** → **Configure** to ac
 |---------|---------|----------------|
 | **Enforce Mode** | Disabled (Report-Only) / Enabled | Start with **Report-Only** for 7-14 days, then enable |
 | **Nonce Support** | Disabled / Enabled (Experimental) | Enable only if your theme supports the `nonce` attribute |
+| **Log retention (days)** | Integer (default `30`, `0` = disabled) | Used by the cleanup command — see [Database Maintenance](#-database-maintenance) |
 
 ### What Each Setting Does
 
 **Enforce Mode - Disabled (Report-Only)**
 - Violations are logged to the database
-- Resources are **NOT blocked** by the browser
+- Resources are **NOT blocked** by the browser — on **any** page, including checkout
 - Safe for production testing
 - Use this to "train" your policy
 
@@ -81,9 +82,33 @@ Navigate to **Module Manager** → **BelVG CSP Manager** → **Configure** to ac
 - ⚠️ Only enable after monitoring violations
 
 **Nonce Support (Experimental)**
-- Adds a unique cryptographic code (`nonce`) to every request
+- Adds a unique cryptographic `nonce` to `script-src`/`style-src` on each page load (when enabled)
 - Required for inline scripts to execute when enabled
 - See [Developer Integration](#-developer-integration-nonces-in-smarty) section
+
+**Log retention (days)**
+- Number of days violation logs are kept before the cleanup command removes them
+- `0` disables automatic cleanup; rules and candidates are never affected
+
+### Context-aware policies
+
+The policy engine tailors the base policy to the request context, and **every context honors the Enforce/Report-Only toggle**:
+
+| Context | Base policy | Mode |
+|---------|-------------|------|
+| **Front office** | `default-src`/`script-src`/`style-src`/`img-src` + `report-uri`/`report-to` | Follows the Enforce toggle |
+| **Checkout** (`order`, `order-confirmation`, `checkout`, common 3rd-party checkouts) | Tighter — adds `connect-src 'self'` and `frame-src 'self'` | Follows the Enforce toggle |
+| **Back office** | Broader (PrestaShop admin assets allowed) | Always Report-Only |
+
+Approved rules and any [`actionCspPolicyAlter`](#hooks-provided) contributions are merged into whichever base applies. On top of the merged policy, both a `report-uri` directive and a modern `report-to` directive are emitted (see [Reporting](#reporting)).
+
+Every context also includes a baseline hardening set:
+
+| Directive | Protection |
+|-----------|------------|
+| `frame-ancestors 'self'` | Clickjacking — restricts who may embed your store in an iframe |
+| `object-src 'none'` | Blocks `<object>`/`<embed>` plugin injection |
+| `base-uri 'self'` | Blocks `<base>`-tag hijacking (an XSS vector) |
 
 ---
 
@@ -160,6 +185,7 @@ The module adds three management sections under **Advanced Parameters** in your 
 - Directive
 - Value (normalized domain or resource)
 - Hits (aggregated occurrences)
+- **Risk** — a colour-coded score (0–100) estimating how much whitelisting this source would weaken your policy. Higher = more dangerous to approve (e.g. `script-src 'unsafe-inline'` scores highest; an `img-src` host scores low). Sortable, so the riskiest candidates surface first.
 - Status (pending / approved / rejected)
 
 **Available Actions:**
@@ -167,6 +193,10 @@ The module adds three management sections under **Advanced Parameters** in your 
 |--------|-------------|
 | **Approve** | Whitelist this resource and automatically clean up related violations |
 | **Reject** | Mark as rejected (candidate will remain but won't be suggested again) |
+| **Show high-risk pending** | One-click preset: filters to pending candidates with a risk score ≥ 45, sorted by risk. Triage the dangerous ones first. |
+| **Reject selected** (bulk) | Reject several candidates at once |
+
+> **Why no "bulk approve"?** By design. Approving a source *weakens* your policy, so it must stay a deliberate, per-item decision — never a "select all" reflex. Only bulk **reject** (which never weakens the policy) is offered.
 
 ### 3. CSP Whitelisted Rules
 **Location:** *Advanced Parameters* → *CSP Whitelisted Rules*
@@ -230,18 +260,32 @@ Violation logs and candidates can accumulate quickly on high-traffic stores.
 
 ### Manual Cleanup
 
-Use the **"Clear All Logs"** button in the CSP Violations grid to truncate the table.
+- **"Clear All Logs"** button in the CSP Violations grid — truncates the violations table.
+- **Console command** — prune only *old* logs, keeping recent ones:
+
+```bash
+# Uses the "Log retention (days)" setting (default 30)
+php bin/console belvg:csp:cleanup
+
+# Override the retention period for this run
+php bin/console belvg:csp:cleanup --days=60
+
+# Preview how many rows would be removed, without deleting
+php bin/console belvg:csp:cleanup --dry-run
+```
+
+The command only touches `belvg_csp_violation` — approved rules and candidates are never removed. If retention is `0`, it does nothing.
 
 ### Automated Cleanup (via Cron)
 
-For busy stores, set up a cron job to clean old violations automatically:
+Point a daily system cron at the command:
 
 ```bash
-# Delete violations older than 30 days
-0 2 * * * mysql -u username -p database_name -e "DELETE FROM ps_belvg_csp_violation WHERE updated_at < DATE_SUB(NOW(), INTERVAL 30 DAY);"
+# Every day at 02:00 — prune violation logs past the configured retention
+0 2 * * * cd /path/to/your/shop && php bin/console belvg:csp:cleanup >/dev/null 2>&1
 ```
 
-Replace `ps_` with your actual database prefix.
+No raw SQL, credentials, or table prefixes to manage — the command reads your configured retention and PrestaShop DB settings.
 
 ---
 
@@ -294,7 +338,44 @@ define('_PS_MODE_DEV_', true);
 | Hook | Purpose |
 |------|---------|
 | `actionFrontControllerInitAfter` | Injects CSP headers on front office pages |
-| `kernel.response` (Symfony event) | Injects CSP headers on back office |
+| `kernel.response` (Symfony event) | Injects CSP headers on back office responses (HTML documents only) |
+
+### Hooks Provided
+
+The module fires **`actionCspPolicyAlter`** while building the policy, so other modules can contribute CSP sources programmatically (e.g. a payment module declaring its gateway domains):
+
+```php
+public function hookActionCspPolicyAlter(array $params): array
+{
+    // $params = ['directives' => array, 'mode' => 'enforce'|'report', 'context' => 'front'|'checkout'|'admin']
+    return [
+        'script-src'  => ['https://js.gateway.example'],
+        'connect-src' => ['https://api.gateway.example'],
+    ];
+}
+```
+
+Contributions are **additive only** (union-merged) — a listener can add sources but cannot remove them or change the mode, so it can never silently weaken the policy. New directives are created if they don't already exist. Register the hook in your module's `install()` with `$this->registerHook('actionCspPolicyAlter')`.
+
+### Console Commands
+
+```bash
+# Prune violation logs older than the configured retention (see Database Maintenance)
+php bin/console belvg:csp:cleanup [--days=N] [--dry-run]
+```
+
+### Reporting
+
+The module emits **both** reporting mechanisms so every browser is covered:
+
+- `report-uri` (CSP2) — universal support, incl. Firefox/Safari; delivers `application/csp-report` payloads.
+- `report-to csp-endpoint` (CSP3) + a `Reporting-Endpoints` header — modern browsers; delivers `application/reports+json` payloads.
+
+Both are received at `/module/belvg_csp_header/report` and parsed by a single dual-format ingestor, so no reports are lost regardless of which mechanism a browser uses.
+
+### Advanced: fine-grained script/style directives
+
+The finer CSP3 directives (`script-src-elem`, `script-src-attr`, `style-src-elem`, `style-src-attr`) are fully supported — approve them like any other rule, or contribute them via `actionCspPolicyAlter`. For example, to block all inline event handlers while still allowing script files, add a rule for `script-src-attr` with value `'none'`. These are **not** part of the default policy on purpose; `script-src`/`style-src` cover the common case, and the finer directives *override* them when present.
 
 ### Services Available via Symfony Container
 
@@ -318,6 +399,27 @@ $policy = $engine->getPolicy();
 | `belvg_csp_violation` | Raw violation reports from browsers |
 | `belvg_csp_rule_candidate` | Aggregated, normalized suggestions |
 | `belvg_csp_rule` | Approved whitelist rules |
+
+---
+
+## 🧪 Testing
+
+The module ships with two test layers:
+
+- **Unit tests** (PHPUnit) — cover the pure decision logic (risk scoring, URI normalization, report parsing, checkout detection):
+
+  ```bash
+  composer install
+  vendor/bin/phpunit
+  ```
+
+- **End-to-end tests** (Playwright) — drive real PrestaShop 9 installs (Back Office grids, exports, header injection, bulk/preset actions, reporting). See [`tests/e2e/README.md`](tests/e2e/README.md) for setup.
+
+  ```bash
+  cd tests/e2e && npm install && npm test
+  ```
+
+The suite is validated against PrestaShop 9.0.x, 9.1.x, and 9.2.0-beta.
 
 ---
 
@@ -350,7 +452,18 @@ Issues and pull requests are welcome on [GitHub](https://github.com/belvg-public
 
 ## 📝 Changelog
 
-### v1.0.0 (Current)
+### v1.1.0 (Current)
+- **Risk scoring** for candidates — colour-coded 0–100 score, sortable, with a **"high-risk pending"** triage preset
+- **Bulk reject** for candidates (bulk *approve* intentionally omitted — approving must stay deliberate)
+- **Baseline hardening** on every context — `frame-ancestors` (clickjacking), `object-src 'none'`, `base-uri 'self'`
+- **Dual reporting** — both `report-uri` (CSP2) and `report-to` (CSP3), with a dual-format ingestor so no reports are lost
+- **`actionCspPolicyAlter`** hook — other modules can contribute CSP sources programmatically
+- **`belvg:csp:cleanup`** console command + configurable log retention
+- Checkout now honors the Report-Only/Enforce toggle (previously always enforced)
+- Hardened admin grids against `orderBy` SQL injection; refined checkout-context detection
+- Unit (PHPUnit) and end-to-end (Playwright) test suites
+
+### v1.0.0
 - Initial release for PrestaShop 9.0+
 - CSP violation reporting and logging
 - Rule candidate aggregation
@@ -368,10 +481,10 @@ The following features are planned:
 
 | Feature | Description |
 |---------|-------------|
-| **Checkout-isolated rules** | Apply stricter CSP rules specifically on checkout pages for maximum payment security |
-| **Predefined presets** | One-click whitelists for popular payment gateways (Stripe, PayPal, Braintree), shipping carriers, and marketing tools (GTM, Meta Pixel, Google Analytics) |
-| **Extensibility hooks** | `actionCspPolicyAlter` hook to allow other modules to modify the CSP policy programmatically |
+| **Predefined presets** | One-click whitelists for popular payment gateways (Stripe, PayPal, Braintree), shipping carriers, and marketing tools (GTM, Meta Pixel, Google Analytics). *Note: payment/analytics modules can already self-declare their sources via the [`actionCspPolicyAlter`](#hooks-provided) hook.* |
 
+> ✅ **Recently shipped:** checkout-isolated policy, the `actionCspPolicyAlter` extensibility hook, risk scoring, bulk reject, and modern `report-to` reporting are all now included — see the Changelog.
+>
 > 💡 **Have a suggestion?** Open an issue on [GitHub](https://github.com/belvg-public/belvg_csp_header/issues) or contact us.
 
 **Built with ❤️ by BelVG**  
