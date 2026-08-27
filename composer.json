@@ -6,7 +6,7 @@
   "authors": [
     {
       "name": "Pavel Novitsky",
-      "email": "pavel@belvg.com",
+      "email": "pavel@belvg.com"
     },
     {
       "name": "BelVG",
@@ -17,6 +17,17 @@
     "psr-4": {
       "Belvg\\CspHeader\\": "src/"
     }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Belvg\\CspHeader\\Tests\\": "tests/"
+    }
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.0"
+  },
+  "scripts": {
+    "test": "phpunit"
   },
   "config": {
     "prepend-autoloader": false

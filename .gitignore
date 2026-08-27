@@ -1,3 +1,13 @@
 .DS_Store
 .idea/
 *.zip
+.phpunit.cache/
+phpunit.phar
+phpunit.xml
+
+# E2E (Playwright)
+tests/e2e/node_modules/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+tests/e2e/targets.json
+tests/e2e/package-lock.json

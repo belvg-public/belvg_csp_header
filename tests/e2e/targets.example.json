@@ -1,0 +1,16 @@
+{
+  "email": "admin@example.com",
+  "password": "your-bo-password",
+  "targets": [
+    {
+      "name": "9.0.x",
+      "base": "http://localhost:8090",
+      "admin": "adminXXXXXXXX"
+    },
+    {
+      "name": "9.1.x",
+      "base": "http://localhost:8091",
+      "admin": "adminYYYYYYYY"
+    }
+  ]
+}
